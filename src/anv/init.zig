@@ -1,4 +1,5 @@
 const std = @import("std");
+const Io = std.Io;
 const print = std.debug.print;
 const master_key = @import("master_key.zig");
 const encrypt = @import("encrypt.zig");
@@ -13,7 +14,8 @@ pub fn init(io: std.Io, allocator: std.mem.Allocator) void {
 
 pub fn fileExists(io: std.Io) !bool {
     const path: []const u8 = ".anv";
-    const file = std.Io.Dir.cwd().openFile(io, path, .{}) catch |err| {
+    const cd = Io.File.Dir.cwd;
+    const file = Io.Dir.openFile(cd, io, path, .{}) catch |err| {
         if (err == error.FileNotFound) {
             return false;
         }
@@ -25,8 +27,8 @@ pub fn fileExists(io: std.Io) !bool {
 
 pub fn create_file(io: std.Io, allocator: std.mem.Allocator) void {
     const filename: []const u8 = ".anv";
-    const dir = io.Dir.cwd;
-    const file = try io.Dir.createFile(dir, io, filename, .{
+    const dir = Io.Dir.cwd;
+    const file = try Io.Dir.createFile(dir, io, filename, .{
         .write = true,
         .truncate = true,
         .lock = .exclusive,
@@ -36,12 +38,6 @@ pub fn create_file(io: std.Io, allocator: std.mem.Allocator) void {
     const data: []const u8 = "";
     const crypt = try encrypt.encrypt(io, key, allocator, data);
     defer allocator.free(crypt);
-    var buffer: [4096]u8 = undefined;
-    var file_writer = Io.File.writer(file, io, buffer);
-    const writer = &file_writer.interface;
-
-    try writer.writeAll(crypt);
-    try file_writer.flush();
 
     print("anv initialized successfully!\n", .{});
 }
