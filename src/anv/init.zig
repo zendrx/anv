@@ -2,7 +2,7 @@ const std = @import("std");
 const Io = std.Io;
 const print = std.debug.print;
 const master_key = @import("master_key.zig");
-const encrypt = @import("encrypt.zig");
+const encrypt = @import("function.zig");
 
 pub fn init(io: std.Io, allocator: std.mem.Allocator) void {
     if (try fileExists(io)) {
@@ -36,8 +36,7 @@ pub fn create_file(io: std.Io, allocator: std.mem.Allocator) void {
     defer file.close(io);
     const key = try master_key.create();
     const data: []const u8 = "";
-    const crypt = try encrypt.encrypt(io, key, allocator, data);
-    defer allocator.free(crypt);
+    try encrypt.encrypt(io, key, allocator, data);
 
     print("anv initialized successfully!\n", .{});
 }

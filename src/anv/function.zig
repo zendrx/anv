@@ -1,5 +1,4 @@
 const std = @import("std");
-const print = std.debug.print;
 const crypto = std.crypto.aead;
 const AesGcm = crypto.aes_gcm.Aes256Gcm;
 
@@ -32,4 +31,28 @@ pub fn encrypt(io: std.Io, key: [32]u8, allocator: std.mem.Allocator, data: []co
             .lock = .exclusive,
         },
     });
+}
+
+pub fn decrypt(io: std.Io, allocator: std.mem.Allocator, key: [32]u8) ![]u8 {
+    const dir = std.Io.Dir.cwd;
+    const encrypted_bytes = try std.Io.Dir.readFileAlloc(dir, io, allocator, ".anv", 1024 * 1024);
+    defer allocator.free(encrypted_bytes);
+    if (encrypted_bytes.len < 12 + 16) {
+        return error.InvalidStorefile;
+    }
+    var nonce: [12]u8 = undefined;
+    var tag: [16]u8 = undefined;
+    @memcpy(&nonce, encrypted_bytes[0..12]);
+    @memcpy(&tag, encrypted_bytes[12..28]);
+    const ciphertext = encrypted_bytes[28..];
+    const decrypted = try allocator.alloc(u8, ciphertext.len);
+    try AesGcm.decrypt(
+        decrypted,
+        ciphertext,
+        &tag,
+        "",
+        nonce,
+        key,
+    );
+    return decrypted;
 }
